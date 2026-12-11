@@ -1,0 +1,406 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>THAI LAB</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b101b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>*{box-sizing:border-box}body{margin:0;background:#0b101b;color:#e5edf9;font:16px system-ui,sans-serif}main{max-width:900px;margin:auto;padding:30px 18px}small,p{color:#9aacc5}h1{font-size:32px}section{background:#141e2e;border:1px solid #28364a;border-radius:18px;padding:24px;margin:16px 0}button,select,input{font:inherit;color:inherit;background:#202d40;border:1px solid #394a60;border-radius:10px;padding:12px;margin:5px;cursor:pointer}button:hover{border-color:#54dfba}button.primary{background:#54dfba;color:#09241e;font-weight:bold}#word{font-size:54px;text-align:center;margin:28px 0}#answer{text-align:center;font-size:22px;min-height:60px;color:#54dfba}.stats{display:flex;gap:20px;flex-wrap:wrap}.stats b{font-size:25px;display:block;color:#54dfba}#options{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}progress{width:100%;accent-color:#54dfba}input{max-width:95%}table{width:100%;border-collapse:collapse}td{padding:10px;border-bottom:1px solid #28364a} th{position:sticky;top:0;background:#202d40;color:#9aacc5;text-align:left;padding:12px;z-index:1}td:nth-child(3){color:#54dfba;font-weight:600}td:nth-child(1){font-size:20px}td:nth-child(2){color:#c2cee0}td,th{overflow-wrap:anywhere}table{table-layout:fixed}th:nth-child(4){width:15%}@media(max-width:500px){section{padding:12px}td,th{padding:7px;font-size:13px}td:nth-child(1){font-size:17px}} </style><main><small>THAI LAB / PERSONAL LEARNING</small><h1>태국어 학습 스튜디오 <small>v2.1</small></h1><p>매일 조금씩, 현지에서 바로 쓰는 태국어</p><section class="stats"><div>전체 학습 카드<b id="total"></b></div><div>암기 완료<b id="known"></b></div><div>복습 필요<b id="missed"></b></div><div>이번 실행 정답률<b id="accuracy"></b></div><progress id="progress"></progress></section><section><div id="tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"><button data-tab="letters">자음·모음</button><button data-tab="words">기초 단어장</button><button data-tab="sentences">일상 문장</button></div><select id="category"><option value="all">전체</option><option>일상</option><option>회사</option><option>숫자</option><option>자음</option><option>모음</option></select><select id="mode"><option value="card">단어 카드</option><option value="quiz">객관식</option><option value="write">주관식 읽기</option><option value="review">오답 복습</option></select><button onclick="next()">새 문제</button><div id="word"></div><div id="answer"></div><div id="options"></div><div id="controls" style="text-align:center"><button onclick="speak()">🔊 발음 듣기</button><button onclick="reveal()">정답 보기</button><button class="primary" onclick="mark(true)">알아요 ✓</button><button onclick="mark(false)">모르겠어요 ?</button></div></section><section><h2>학습 목록 · 단어장</h2><p>태국어, 한글 발음, 한국어 뜻을 항상 표시합니다.</p><input id="search" placeholder="태국어 또는 한국어 검색"><button onclick="list()">검색</button><button onclick="if(confirm('학습 기록을 초기화할까요?')){state={};save();next();list()}">학습 기록 초기화</button><div style="max-height:360px;overflow:auto"><table><thead><tr><th scope="col">태국어</th><th scope="col">한글 발음</th><th scope="col">한국어 뜻</th><th scope="col">상태</th></tr></thead><tbody id="dictionary"></tbody></table></div></section><p>한글 발음은 근사치이며 성조와 장단음은 음성 및 실제 발음으로 확인하세요. 음성은 기기의 태국어 TTS 지원 여부에 따라 달라집니다.</p></main><script>
+const raw=`일상|สวัสดี|싸왓디|안녕하세요
+일상|ขอบคุณ|컵쿤|감사합니다
+일상|ขอโทษ|커톳|죄송합니다
+일상|ไม่เป็นไร|마이 뻰 라이|괜찮아요
+일상|ใช่|차이|맞아요
+일상|ไม่ใช่|마이 차이|아니에요
+일상|กินข้าว|낀 카오|밥 먹다
+일상|หิว|히우|배고프다
+일상|น้ำ|남|물
+일상|ไปไหน|빠이 나이|어디 가요
+일상|กลับบ้าน|끌랍 반|집에 가다
+일상|เท่าไหร่|타오 라이|얼마예요
+일상|แพง|팽|비싸다
+일상|ถูก|툭|싸다
+일상|วันนี้|완 니|오늘
+일상|พรุ่งนี้|프룽 니|내일
+일상|เมื่อวาน|므아 완|어제
+일상|อยาก|약|~하고 싶다
+일상|เหนื่อย|느아이|피곤하다
+일상|สนุก|싸눅|재미있다
+회사|ทำงาน|탐 응안|일하다
+회사|เลิกงาน|륵 응안|퇴근하다
+회사|ประชุม|쁘라춤|회의
+회사|เอกสาร|엑까싼|서류
+회사|บัญชี|반치|회계
+회사|เงินเดือน|응언 드안|월급
+회사|โรงงาน|롱 응안|공장
+회사|สินค้า|씬 카|상품
+회사|ต้นทุน|똔 툰|원가
+회사|ยอดขาย|욧 카이|매출액
+회사|กำไร|깜 라이|이익
+회사|ขาดทุน|캇 툰|손실
+회사|ค่าใช้จ่าย|카 차이 짜이|비용
+회사|ใบแจ้งหนี้|바이 쨍 니|청구서
+회사|ตรวจสอบ|뜨루앗 썹|검토하다
+회사|ส่งเอกสาร|쏭 엑까싼|서류를 보내다
+회사|เสร็จแล้ว|쎗 래우|완료했다
+회사|รอสักครู่|러 싹 크루|잠시 기다려 주세요
+숫자|หนึ่ง|능|1
+숫자|สอง|썽|2
+숫자|สาม|쌈|3
+숫자|สี่|씨|4
+숫자|ห้า|하|5
+숫자|หก|혹|6
+숫자|เจ็ด|쩻|7
+숫자|แปด|뺏|8
+숫자|เก้า|까오|9
+숫자|สิบ|씹|10
+숫자|ร้อย|러이|100
+숫자|พัน|판|1000
+자음|ก|꺼 까이|중자음 k
+자음|ข|커 카이|고자음 kh
+자음|ค|커 콰이|저자음 kh
+자음|ง|응어 응우|저자음 ng
+자음|จ|쩌 짠|중자음 ch
+자음|ช|처 창|저자음 ch
+자음|ด|더 덱|중자음 d
+자음|ต|떠 따오|중자음 t
+자음|น|너 누|저자음 n
+자음|บ|버 바이마이|중자음 b
+자음|ป|뻐 쁠라|중자음 p
+자음|ม|머 마|저자음 m
+자음|ร|러 르아|저자음 r
+자음|ล|러 링|저자음 l
+자음|ว|워 왠|저자음 w
+자음|ส|써 쓰아|고자음 s
+자음|ห|허 힙|고자음 h
+자음|อ|어 앙|중자음 성문음
+모음|อะ|아|짧은 a
+모음|อา|아|긴 a
+모음|อิ|이|짧은 i
+모음|อี|이|긴 i
+모음|อุ|우|짧은 u
+모음|อู|우|긴 u
+모음|เอ|에|긴 e
+모음|แอ|애|긴 ae
+모음|โอ|오|긴 o
+모음|ไอ|아이|ai
+모음|เอา|아오|ao
+사람·관계|ผม|폼|나(남성)
+사람·관계|ฉัน|찬|나
+사람·관계|คุณ|쿤|당신
+사람·관계|เขา|카오|그 사람
+사람·관계|เรา|라오|우리
+사람·관계|พวกเขา|푸악 카오|그들
+사람·관계|คน|콘|사람
+사람·관계|เพื่อน|프안|친구
+사람·관계|แฟน|팬|연인
+사람·관계|พ่อ|퍼|아버지
+사람·관계|แม่|매|어머니
+사람·관계|พี่|피|손위 사람
+사람·관계|น้อง|넝|손아래 사람
+사람·관계|ลูก|룩|자녀
+사람·관계|ครอบครัว|크롭 크루아|가족
+사람·관계|ผู้ชาย|푸 차이|남자
+사람·관계|ผู้หญิง|푸 잉|여자
+사람·관계|เด็ก|덱|아이
+사람·관계|ชื่อ|츠|이름
+사람·관계|อายุ|아유|나이
+อาหาร·음식|ข้าว|카오|쌀밥
+อาหาร·음식|อาหาร|아한|음식
+อาหาร·음식|ไก่|까이|닭
+อาหาร·음식|หมู|무|돼지
+อาหาร·음식|ปลา|쁠라|생선
+อาหาร·음식|ไข่|카이|달걀
+อาหาร·음식|เนื้อ|느아|고기
+อาหาร·음식|กุ้ง|꿍|새우
+อาหาร·음식|ผัก|팍|채소
+อาหาร·음식|ผลไม้|폰라마이|과일
+อาหาร·음식|นม|놈|우유
+อาหาร·음식|กาแฟ|까패|커피
+อาหาร·음식|ชา|차|차
+อาหาร·음식|น้ำตาล|남딴|설탕
+อาหาร·음식|เกลือ|끌르아|소금
+อาหาร·음식|ขนม|카놈|간식
+อาหาร·음식|ก๋วยเตี๋ยว|꾸아이 띠아오|국수
+อาหาร·음식|ข้าวผัด|카오 팟|볶음밥
+อาหาร·음식|ส้ม|쏨|오렌지
+อาหาร·음식|กล้วย|끌루아이|바나나
+동작|กิน|낀|먹다
+동작|ดื่ม|듬|마시다
+동작|นอน|넌|자다
+동작|ตื่น|뜬|깨다
+동작|ไป|빠이|가다
+동작|มา|마|오다
+동작|เดิน|든|걷다
+동작|วิ่ง|윙|달리다
+동작|นั่ง|낭|앉다
+동작|ยืน|은|서다
+동작|ดู|두|보다
+동작|ฟัง|팡|듣다
+동작|พูด|풋|말하다
+동작|อ่าน|안|읽다
+동작|เขียน|키안|쓰다
+동작|เรียน|리안|배우다
+동작|ซื้อ|쓰|사다
+동작|ขาย|카이|팔다
+동작|เปิด|쁘엇|열다
+동작|ปิด|삣|닫다
+동작·표현|ทำ|탐|하다
+동작·표현|ใช้|차이|사용하다
+동작·표현|ให้|하이|주다
+동작·표현|รับ|랍|받다
+동작·표현|เอา|아오|가져가다
+동작·표현|หา|하|찾다
+동작·표현|เจอ|쩌|만나다
+동작·표현|รู้|루|알다
+동작·표현|เข้าใจ|카오 짜이|이해하다
+동작·표현|คิด|킷|생각하다
+동작·표현|จำ|짬|기억하다
+동작·표현|ลืม|름|잊다
+동작·표현|ถาม|탐|묻다
+동작·표현|ตอบ|떱|답하다
+동작·표현|ช่วย|추아이|돕다
+동작·표현|รอ|러|기다리다
+동작·표현|ชอบ|첩|좋아하다
+동작·표현|รัก|락|사랑하다
+동작·표현|ต้อง|떵|~해야 한다
+동작·표현|ได้|다이|할 수 있다
+시간|เวลา|웨라|시간
+시간|วัน|완|날
+시간|เดือน|드안|월
+시간|ปี|삐|년
+시간|เช้า|차오|아침
+시간|กลางวัน|끌랑 완|낮
+시간|เย็น|옌|저녁
+시간|กลางคืน|끌랑 큰|밤
+시간|ตอนนี้|떤 니|지금
+시간|ก่อน|껀|전에
+시간|หลัง|랑|뒤에
+시간|แล้ว|래우|이미
+시간|ยัง|양|아직
+시간|บ่อย|버이|자주
+시간|บางครั้ง|방 크랑|가끔
+시간|ทุกวัน|툭 완|매일
+시간|เร็ว|레우|빠르다
+시간|ช้า|차|느리다
+시간|นาที|나티|분
+시간|ชั่วโมง|추아 몽|시간(단위)
+장소·이동|บ้าน|반|집
+장소·이동|ห้อง|헝|방
+장소·이동|โรงเรียน|롱 리안|학교
+장소·이동|โรงพยาบาล|롱 파야반|병원
+장소·이동|ตลาด|딸랏|시장
+장소·이동|ร้านค้า|란 카|상점
+장소·이동|ร้านอาหาร|란 아한|식당
+장소·이동|ห้องน้ำ|헝 남|화장실
+장소·이동|ถนน|타논|도로
+장소·이동|รถ|롯|차
+장소·이동|รถไฟ|롯 파이|기차
+장소·이동|รถเมล์|롯 메|버스
+장소·이동|สนามบิน|싸남 빈|공항
+장소·이동|สถานี|싸타니|역
+장소·이동|ซ้าย|싸이|왼쪽
+장소·이동|ขวา|콰|오른쪽
+장소·이동|ตรง|뜨롱|직진
+장소·이동|ใกล้|끌라이|가깝다
+장소·이동|ไกล|끌라이|멀다
+장소·이동|ที่นี่|티 니|여기
+상태·감정|ดี|디|좋다
+상태·감정|ไม่ดี|마이 디|나쁘다
+상태·감정|ใหญ่|야이|크다
+상태·감정|เล็ก|렉|작다
+상태·감정|ใหม่|마이|새롭다
+상태·감정|เก่า|까오|오래되다
+상태·감정|ร้อน|런|덥다
+상태·감정|หนาว|나오|춥다
+상태·감정|อร่อย|아러이|맛있다
+상태·감정|หวาน|완|달다
+상태·감정|เผ็ด|펫|맵다
+상태·감정|เค็ม|켐|짜다
+상태·감정|ง่าย|응아이|쉽다
+상태·감정|ยาก|약|어렵다
+상태·감정|สวย|쑤아이|예쁘다
+상태·감정|หล่อ|러|잘생기다
+상태·감정|มีความสุข|미 쾀 쑥|행복하다
+상태·감정|เศร้า|싸오|슬프다
+상태·감정|กลัว|끌루아|무섭다
+상태·감정|เบื่อ|브아|지루하다
+생활용품|เงิน|응언|돈
+생활용품|โทรศัพท์|토라쌉|전화기
+생활용품|กระเป๋า|끄라빠오|가방
+생활용품|เสื้อ|쓰아|상의
+생활용품|กางเกง|깡껭|바지
+생활용품|รองเท้า|렁 타오|신발
+생활용품|หนังสือ|낭 쓰|책
+생활용품|ปากกา|빡까|펜
+생활용품|โต๊ะ|또|책상
+생활용품|เก้าอี้|까오 이|의자
+생활용품|ประตู|쁘라뚜|문
+생활용품|หน้าต่าง|나 땅|창문
+생활용품|เตียง|띠앙|침대
+생활용품|กุญแจ|꾼째|열쇠
+생활용품|สบู่|싸부|비누
+생활용품|แปรงสีฟัน|쁘랭 씨 판|칫솔
+생활용품|ผ้า|파|천
+생활용품|แก้ว|깨우|컵
+생활용품|จาน|짠|접시
+생활용품|ช้อน|천|숟가락
+질문·문법|อะไร|아라이|무엇
+질문·문법|ใคร|크라이|누구
+질문·문법|ที่ไหน|티 나이|어디
+질문·문법|เมื่อไหร่|므아 라이|언제
+질문·문법|ทำไม|탐마이|왜
+질문·문법|อย่างไร|양 라이|어떻게
+질문·문법|ไหม|마이|~인가요
+질문·문법|หรือ|르|또는
+질문·문법|และ|래|그리고
+질문·문법|แต่|때|하지만
+질문·문법|เพราะ|프러|왜냐하면
+질문·문법|ถ้า|타|만약
+질문·문법|กับ|깝|~와 함께
+질문·문법|ใน|나이|안에
+질문·문법|บน|본|위에
+질문·문법|ใต้|따이|아래에
+질문·문법|จาก|짝|~로부터
+질문·문법|ถึง|틍|~까지
+질문·문법|มาก|막|많이
+질문·문법|น้อย|너이|적게
+회사·업무|บริษัท|버리쌋|회사
+회사·업무|พนักงาน|파낙 응안|직원
+회사·업무|หัวหน้า|후아 나|상사
+회사·업무|ลูกค้า|룩 카|고객
+회사·업무|ผู้จัดการ|푸 짯 깐|관리자
+회사·업무|แผนก|파낵|부서
+회사·업무|รายงาน|라이 응안|보고서
+회사·업무|ข้อมูล|커 문|데이터
+회사·업무|ราคา|라카|가격
+회사·업무|จำนวน|짬누안|수량
+회사·업무|ผลิต|팔릿|생산하다
+회사·업무|เครื่องจักร|크르앙 짝|기계
+회사·업무|วัตถุดิบ|왓투딥|원재료
+회사·업무|คลังสินค้า|클랑 씬 카|창고
+회사·업무|ใบเสร็จ|바이 쎗|영수증
+회사·업무|ภาษี|파씨|세금
+회사·업무|หนี้|니|부채
+회사·업무|ทรัพย์สิน|쌉씬|자산
+회사·업무|ทุน|툰|자본
+회사·업무|งบประมาณ|응옵 쁘라만|예산
+몸·건강|หัว|후아|머리
+몸·건강|ตา|따|눈
+몸·건강|หู|후|귀
+몸·건강|จมูก|짜묵|코
+몸·건강|ปาก|빡|입
+몸·건강|มือ|므|손
+몸·건강|เท้า|타오|발
+몸·건강|แขน|캔|팔
+몸·건강|ขา|카|다리
+몸·건강|ท้อง|텅|배
+몸·건강|เจ็บ|쩹|아프다
+몸·건강|ป่วย|뿌아이|병들다
+몸·건강|ยา|야|약
+몸·건강|หมอ|머|의사
+몸·건강|ไข้|카이|열
+몸·건강|ไอ|아이|기침하다
+몸·건강|พัก|팍|쉬다
+몸·건강|สุขภาพ|쑥카팝|건강
+몸·건강|อาบน้ำ|압 남|샤워하다
+몸·건강|ออกกำลังกาย|억 깜랑 까이|운동하다
+날씨·자연|ฝน|폰|비
+날씨·자연|แดด|댓|햇빛
+날씨·자연|ลม|롬|바람
+날씨·자연|ฟ้า|파|하늘
+날씨·자연|เมฆ|멕|구름
+날씨·자연|ทะเล|탈레|바다
+날씨·자연|ภูเขา|푸 카오|산
+날씨·자연|แม่น้ำ|매 남|강
+날씨·자연|ต้นไม้|똔 마이|나무
+날씨·자연|ดอกไม้|덕 마이|꽃
+날씨·자연|หมา|마|개
+날씨·자연|แมว|매우|고양이
+날씨·자연|นก|녹|새
+날씨·자연|สี|씨|색
+날씨·자연|แดง|댕|빨강
+날씨·자연|ขาว|카오|흰색
+날씨·자연|ดำ|담|검정
+날씨·자연|เขียว|키아오|초록
+날씨·자연|เหลือง|르앙|노랑
+날씨·자연|ฟ้าคราม|파 크람|하늘색
+기타 기초|มี|미|있다
+기타 기초|ไม่มี|마이 미|없다
+기타 기초|เป็น|뻰|~이다
+기타 기초|อยู่|유|있다(위치)
+기타 기초|อีก|익|또
+기타 기초|ด้วย|두아이|함께
+기타 기초|เอง|엥|스스로
+기타 기초|จริง|찡|정말
+기타 기초|เก่ง|껭|잘하다
+기타 기초|พอ|퍼|충분하다
+자음|ฃ|커 쿠앗|고자음
+자음|ฅ|커 콘|저자음
+자음|ฆ|커 라캉|저자음
+자음|ฉ|처 칭|고자음
+자음|ซ|써 쏘|저자음
+자음|ฌ|처 처|저자음
+자음|ญ|여 잉|저자음
+자음|ฎ|더 차다|중자음
+자음|ฏ|떠 빠딱|중자음
+자음|ฐ|터 탄|고자음
+자음|ฑ|터 몬토|저자음
+자음|ฒ|터 푸타오|저자음
+자음|ณ|너 넨|저자음
+자음|ถ|터 퉁|고자음
+자음|ท|터 타한|저자음
+자음|ธ|터 통|저자음
+자음|ผ|퍼 픙|고자음
+자음|ฝ|퍼 파|고자음
+자음|พ|퍼 판|저자음
+자음|ฟ|퍼 판(ฟ)|저자음
+자음|ภ|퍼 삼파오|저자음
+자음|ย|여 약|저자음
+자음|ศ|써 쌀라|고자음
+자음|ษ|써 르씨|고자음
+자음|ฬ|러 쭐라|저자음
+자음|ฮ|허 녹훅|저자음
+모음|อึ|으|짧은 ue
+모음|อือ|으|긴 ue
+모음|เอะ|에|짧은 e
+모음|แอะ|애|짧은 ae
+모음|โอะ|오|짧은 o
+모음|เอาะ|어|짧은 aw
+모음|ออ|어|긴 aw
+모음|เออะ|으어|짧은 oe
+모음|เออ|으어|긴 oe
+모음|เอียะ|이아|짧은 ia
+모음|เอีย|이아|긴 ia
+모음|เอือะ|으아|짧은 uea
+모음|เอือ|으아|긴 uea
+모음|อัวะ|우아|짧은 ua
+모음|อัว|우아|긴 ua
+모음|อำ|암|am
+모음|ใอ|아이|ai
+모음|ฤ|르|rue 계열
+문장·인사|สวัสดีครับ|싸왓디 크랍|안녕하세요
+문장·인사|สบายดีไหมครับ|싸바이 디 마이 크랍|잘 지내세요?
+문장·인사|ยินดีที่ได้รู้จักครับ|인디 티 다이 루짝 크랍|만나서 반갑습니다
+문장·인사|เจอกันพรุ่งนี้ครับ|쩌 깐 프룽 니 크랍|내일 봐요
+문장·식당|ขอเมนูหน่อยครับ|커 메뉴 너이 크랍|메뉴 주세요
+문장·식당|ไม่เผ็ดครับ|마이 펫 크랍|맵지 않게 해 주세요
+문장·식당|ขอน้ำเปล่าหน่อยครับ|커 남 쁠라오 너이 크랍|물 주세요
+문장·식당|คิดเงินด้วยครับ|킷 응언 두아이 크랍|계산해 주세요
+문장·식당|อร่อยมากครับ|아러이 막 크랍|정말 맛있어요
+문장·쇼핑|อันนี้ราคาเท่าไหร่ครับ|안 니 라카 타오 라이 크랍|이것은 얼마예요?
+문장·쇼핑|ลดได้ไหมครับ|롯 다이 마이 크랍|깎아 주실 수 있나요?
+문장·쇼핑|จ่ายด้วยบัตรได้ไหมครับ|짜이 두아이 밧 다이 마이 크랍|카드로 결제할 수 있나요?
+문장·쇼핑|ขอดูอันนี้หน่อยครับ|커 두 안 니 너이 크랍|이것 좀 보여 주세요
+문장·이동|ห้องน้ำอยู่ที่ไหนครับ|헝 남 유 티 나이 크랍|화장실은 어디예요?
+문장·이동|ไปที่นี่ครับ|빠이 티 니 크랍|여기로 가 주세요
+문장·이동|จอดตรงนี้ครับ|쩟 뜨롱 니 크랍|여기에 세워 주세요
+문장·이동|ใช้เวลาเท่าไหร่ครับ|차이 웨라 타오 라이 크랍|시간이 얼마나 걸려요?
+문장·회사|ขอเอกสารหน่อยครับ|커 엑까싼 너이 크랍|서류 좀 주세요
+문장·회사|ช่วยตรวจสอบให้หน่อยครับ|추아이 뜨루앗 썹 하이 너이 크랍|확인 좀 부탁드립니다
+문장·회사|ส่งไฟล์ให้ผมด้วยครับ|쏭 파일 하이 폼 두아이 크랍|파일을 보내 주세요
+문장·회사|ประชุมกี่โมงครับ|쁘라춤 끼 몽 크랍|회의는 몇 시인가요?
+문장·회사|ผมทำเสร็จแล้วครับ|폼 탐 쎗 래우 크랍|완료했습니다
+문장·회사|ขอบคุณที่ช่วยครับ|컵쿤 티 추아이 크랍|도와주셔서 감사합니다
+문장·일상|ผมไม่เข้าใจครับ|폼 마이 카오 짜이 크랍|이해하지 못했습니다
+문장·일상|พูดช้าๆ ได้ไหมครับ|풋 차 차 다이 마이 크랍|천천히 말해 주실래요?
+문장·일상|พูดอีกครั้งได้ไหมครับ|풋 익 크랑 다이 마이 크랍|다시 말해 주실래요?
+문장·일상|ผมอยากกลับบ้านครับ|폼 약 끌랍 반 크랍|집에 가고 싶어요
+문장·일상|วันนี้เหนื่อยมากครับ|완 니 느아이 막 크랍|오늘 정말 피곤해요
+문장·일상|กินข้าวหรือยังครับ|낀 카오 르 양 크랍|밥 먹었어요?
+문장·일상|ไม่เป็นไรครับ|마이 뻰 라이 크랍|괜찮아요`;
+const cards=raw.split('\n').map((s,i)=>{let [cat,th,ko,meaning]=s.split('|');return {id:i,cat,th,ko,meaning}});const $=id=>document.getElementById(id);let state={};try{state=JSON.parse(localStorage.getItem('thaiLab1')||'{}')}catch(e){}let tab='words';let current=null,done=false,correct=0,attempts=0;function save(){try{localStorage.setItem('thaiLab1',JSON.stringify(state))}catch(e){}}function stats(){let k=cards.filter(c=>state[c.id]==='known').length,m=cards.filter(c=>state[c.id]==='missed').length;$('total').textContent=cards.length;$('known').textContent=k;$('missed').textContent=m;$('accuracy').textContent=attempts?Math.round(correct/attempts*100)+'%':'—';$('progress').max=cards.length;$('progress').value=k}function inTab(c){return tab==='letters'?['자음','모음'].includes(c.cat):tab==='sentences'?c.cat.startsWith('문장·'):!['자음','모음'].includes(c.cat)&&!c.cat.startsWith('문장·')}function scoped(c){return inTab(c)&&($('category').value==='all'||c.cat===$('category').value)}function selectTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('primary',b.dataset.tab===t));$('category').replaceChildren(new Option('전체','all'),...[...new Set(cards.filter(inTab).map(c=>c.cat))].map(c=>new Option(c,c)));next();list()}function next(){let cat=$('category').value,mode=$('mode').value,pool=cards.filter(c=>scoped(c)&&(mode==='review'?state[c.id]==='missed':state[c.id]!=='known'));if(pool.length>1)pool=pool.filter(c=>c!==current);current=pool[Math.floor(Math.random()*pool.length)]||null;done=false;$('answer').textContent='';$('options').replaceChildren();$('controls').hidden=!current;$('word').textContent=current?current.th:'학습 완료!';if(!current){stats();return}if(mode==='quiz'){let opts=[current,...cards.filter(c=>c.cat===current.cat&&c.meaning!==current.meaning).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);opts.forEach(c=>{let b=document.createElement('button');b.textContent=c.meaning;b.onclick=()=>{if(!done){reveal();mark(c===current,false)}};$('options').append(b)})}if(mode==='write'){let i=document.createElement('input');i.placeholder='한글 발음 입력';let b=document.createElement('button');b.textContent='채점';b.onclick=()=>{if(!done){reveal();mark(i.value.replace(/\s/g,'')===current.ko.replace(/\s/g,''),false)}};i.onkeydown=e=>{if(e.key==='Enter')b.click()};$('options').append(i,b)}stats()}function reveal(){if(current)$('answer').textContent=current.ko+' · '+current.meaning}function mark(ok,advance=true){if(!current)return;if(!done){state[current.id]=ok?'known':'missed';attempts++;if(ok)correct++;done=true;save();stats();list();if(!advance)$('answer').textContent+=(ok?' · 정답 ✓':' · 다시 복습')}if(advance)next()}function speak(){if(!current||!('speechSynthesis'in window))return;let u=new SpeechSynthesisUtterance(current.th);u.lang='th-TH';let v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('th'));if(!v){alert('태국어 음성 지원을 확인해 주세요.');return}u.voice=v;u.rate=.8;speechSynthesis.speak(u)}function list(){let q=$('search').value.toLowerCase();$('dictionary').replaceChildren();cards.filter(c=>scoped(c)&&[c.th,c.ko,c.meaning,c.cat].some(x=>x.toLowerCase().includes(q))).forEach(c=>{let tr=document.createElement('tr');[c.th,c.ko,c.meaning,state[c.id]==='known'?'✓':state[c.id]==='missed'?'복습':''].forEach(t=>{let td=document.createElement('td');td.textContent=t;tr.append(td)});$('dictionary').append(tr)})}$('category').onchange=()=>{next();list()};$('mode').onchange=next;$('search').oninput=list;document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));selectTab('words');</script></html>
+<style>body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}@media(max-width:600px){main{padding:14px 10px}section{padding:14px}button,select,input{max-width:100%;min-height:44px}#word{font-size:40px;overflow-wrap:anywhere}table{width:100%;overflow-wrap:anywhere}}</style><script>if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);</script>
